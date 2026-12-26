@@ -7,7 +7,11 @@ disk by DuckDB / polars / pandas). Other formats: csv, json, markdown, psql.
 from __future__ import annotations
 
 import datetime as dt
+import sys
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from enum import StrEnum
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Annotated
 
@@ -61,8 +65,6 @@ def _version_callback(value: bool) -> None:
 
 
 def _read_password_stdin() -> str:
-    import sys
-
     pw = sys.stdin.readline().rstrip("\n")
     if not pw:
         error("--password-stdin: no password received on stdin.")
@@ -104,7 +106,21 @@ def _period_range(period: Period) -> tuple[dt.datetime, dt.datetime]:
     raise ValueError(period)
 
 
+@contextmanager
+def _safe_console_output() -> Iterator[None]:
+    """Keep Rich output writable on legacy streams without changing their encoding."""
+    with ExitStack() as stack:
+        for stream in (sys.stdout, sys.stderr):
+            if not isinstance(stream, TextIOWrapper) or stream.encoding.lower().startswith("utf"):
+                continue
+            if stream.errors in ("strict", "surrogateescape"):
+                stack.callback(stream.reconfigure, errors=stream.errors)
+                stream.reconfigure(errors="replace")
+        yield
+
+
 @app.command()
+@_safe_console_output()
 @use_yaml_config(param_name="config", param_help="YAML config file (CLI flags override its values).")
 def main(
     version: Annotated[

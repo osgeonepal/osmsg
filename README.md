@@ -46,6 +46,10 @@ osmsg --hashtags hotosm --last day       # only changesets tagged #hotosm
 
 That's it. A `stats.duckdb` and a `stats.parquet` show up in your current folder.
 
+If your terminal or redirected output uses a legacy encoding such as Windows-1252,
+osmsg displays unsupported characters as `?` when they would otherwise stop the run.
+Exported data keeps its original text. Use UTF-8 output to see all characters.
+
 ## Tutorials
 
 ### 1. Stats for a country
