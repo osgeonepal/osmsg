@@ -12,6 +12,14 @@ import pytest
 from osmsg.db.schema import create_tables
 
 
+@pytest.fixture
+def nepal_feed(monkeypatch) -> str:
+    """Resolve Nepal against a local index without fetching or caching live data."""
+    feed = "https://example.com/asia/nepal/updates"
+    monkeypatch.setattr("osmsg.geofabrik._raw_index", lambda: {"nepal": {"updates": feed}})
+    return feed
+
+
 def _writer(path: Path) -> osmium.SimpleWriter:
     return osmium.SimpleWriter(str(path), overwrite=True)
 
