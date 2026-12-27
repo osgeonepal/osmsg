@@ -13,7 +13,6 @@ import pytest
 from osmsg import _tick
 from osmsg.db import connect, create_tables
 from osmsg.db.schema import upsert_state
-from osmsg.geofabrik import country_update_url
 from osmsg.replication import SHORTCUTS
 
 
@@ -66,10 +65,10 @@ def test_explicit_url_with_country_resolves_state_under_explicit_url(tmp_path, m
     assert "--last" not in captured_cmd["cmd"]
 
 
-def test_country_only_resolves_state_under_geofabrik_url(tmp_path, monkeypatch, captured_cmd, clean_env):
+def test_country_only_resolves_state_under_geofabrik_url(tmp_path, monkeypatch, captured_cmd, clean_env, nepal_feed):
     """--country alone: state is keyed by geofabrik (pipeline derives URL from country)."""
     name = "nepal"
-    _seed_state(tmp_path, name, country_update_url("nepal"))
+    _seed_state(tmp_path, name, nepal_feed)
 
     monkeypatch.setenv(
         "OSMSG_EXTRA_ARGS",
