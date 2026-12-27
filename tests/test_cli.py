@@ -7,16 +7,50 @@ resolution, mutual-exclusion checks, and error paths.
 from __future__ import annotations
 
 import re
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 
 import click
 import pytest
 from typer.testing import CliRunner
 
+from osmsg import cli
 from osmsg.__version__ import __version__
 from osmsg.cli import app
 
 runner = CliRunner()
+
+
+@pytest.mark.parametrize(
+    ("encoding", "arrow", "username"),
+    [("cp1252", "?", "Zoë ?"), ("utf-8", "→", "Zoë 林")],
+)
+def test_console_encoding(monkeypatch, encoding, arrow, username):
+    def fake_run(cfg):
+        cli.info("Range: start → end")
+        return {"rows": 1, "rows_data": [{"name": "Zoë 林"}], "files": {"csv": "stats.csv"}}
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    buffer = BytesIO()
+    with TextIOWrapper(buffer, encoding=encoding, write_through=True) as stream, redirect_stdout(stream):
+        cli.main()
+        assert stream.errors == "strict"
+        output = buffer.getvalue().decode(encoding)
+
+    assert f"Range: start {arrow} end" in output
+    assert username in output
+    assert "stats.csv" in output
+
+
+def test_console_encoding_restored_on_error():
+    buffer = BytesIO()
+    with TextIOWrapper(buffer, encoding="ascii", write_through=True) as stream, redirect_stderr(stream):
+        with pytest.raises(click.exceptions.Exit) as exc:
+            cli.main(last=cli.Period.day, days=1)
+        assert exc.value.exit_code == 2
+        assert b"mutually exclusive" in buffer.getvalue()
+        assert stream.errors == "strict"
 
 
 def test_version_flag_prints_version():
