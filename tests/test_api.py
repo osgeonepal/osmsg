@@ -73,6 +73,7 @@ def test_user_stats_endpoint_returns_expected_response(monkeypatch):
             {
                 "uid": 10,
                 "name": "alice",
+                "last_active_at": datetime(2026, 5, 1, 12, 30, tzinfo=UTC),
                 "changesets": 2,
                 "nodes_create": 40,
                 "nodes_modify": 5,
@@ -117,6 +118,7 @@ def test_user_stats_endpoint_returns_expected_response(monkeypatch):
             {
                 "uid": 10,
                 "name": "alice",
+                "last_active_at": "2026-05-01T12:30:00Z",
                 "changesets": 2,
                 "nodes_create": 40,
                 "nodes_modify": 5,
@@ -185,6 +187,7 @@ def test_user_stats_endpoint_tags_false_drops_tag_stats(monkeypatch):
     body = response.json()
     assert body["tags"] is False
     assert body["users"][0]["tag_stats"] is None
+    assert body["users"][0]["last_active_at"] is None
 
 
 def test_user_stats_sql_omits_tag_ctes_when_tags_false():
@@ -274,6 +277,8 @@ def test_live_api_stats_default_returns_dicts_not_strings(live_api_client):
     assert isinstance(by_name["alice"]["tag_stats"], dict)
     assert by_name["alice"]["hashtags"] == ["#mapathon"]
     assert by_name["bob"]["hashtags"] == []
+    assert by_name["alice"]["last_active_at"] == "2026-04-01T10:00:00Z"
+    assert by_name["bob"]["last_active_at"] == "2026-04-02T09:00:00Z"
     assert by_name["alice"]["tag_stats"]["building"]["yes"]["c"] == 5
     assert by_name["alice"]["tag_stats"]["building"]["yes"]["m"] == 1
     assert by_name["alice"]["tag_stats"]["highway"]["residential"]["len"] == 245.7
@@ -325,6 +330,7 @@ def test_live_api_stats_hashtag_filters_to_matching_changesets(live_api_client):
     names = {u["name"] for u in body["users"]}
     assert names == {"alice"}
     assert body["users"][0]["hashtags"] == ["#mapathon"]
+    assert body["users"][0]["last_active_at"] == "2026-04-01T10:00:00Z"
 
 
 @pytest.mark.network

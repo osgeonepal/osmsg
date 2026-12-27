@@ -12,6 +12,7 @@ class TagValueStats(BaseModel):
 class UserStat(BaseModel):
     uid: int
     name: str
+    last_active_at: datetime | None = None
     changesets: int
     nodes_create: int
     nodes_modify: int

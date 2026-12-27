@@ -149,6 +149,11 @@ GET /docs/swagger
 runs with `--all` or `--keys`. Set `tags=false` to skip the JSONB expansion for
 cheaper / smaller responses.
 
+Each user’s `last_active_at` is the creation time of their latest changeset
+with stats matching the date and hashtag filters. For example, with
+`hashtag=mapathon`, a later edit without that hashtag does not advance the
+timestamp. The field is `null` when no matching changeset has a known time.
+
 ## Run the API standalone (without compose)
 
 ```bash

@@ -41,11 +41,12 @@ _HASHTAG_CTE = """,
         user_hashtags AS (
             SELECT
                 st.uid,
-                ARRAY_AGG(DISTINCT ht.hashtag ORDER BY ht.hashtag) AS hashtags
+                MAX(cs.created_at) AS last_active_at,
+                ARRAY_AGG(DISTINCT ht.hashtag ORDER BY ht.hashtag)
+                    FILTER (WHERE ht.hashtag IS NOT NULL) AS hashtags
             FROM stats_scope st
             JOIN changesets cs ON cs.changeset_id = st.changeset_id
-            CROSS JOIN LATERAL UNNEST(cs.hashtags) AS ht(hashtag)
-            WHERE cs.hashtags IS NOT NULL
+            LEFT JOIN LATERAL UNNEST(cs.hashtags) AS ht(hashtag) ON true
             GROUP BY st.uid
         )"""
 
@@ -92,6 +93,7 @@ def _user_stats_sql(*, filter_dates: bool, filter_hashtags: bool, include_tags: 
         SELECT
             u.uid,
             u.username AS name,
+            uh.last_active_at,
             COUNT(DISTINCT st.changeset_id) AS changesets,
             COALESCE(SUM(st.nodes_created), 0) AS nodes_create,
             COALESCE(SUM(st.nodes_modified), 0) AS nodes_modify,
@@ -130,7 +132,7 @@ def _user_stats_sql(*, filter_dates: bool, filter_hashtags: bool, include_tags: 
         JOIN stats_scope st ON u.uid = st.uid
         LEFT JOIN user_hashtags uh ON uh.uid = u.uid
         {tag_join}
-        GROUP BY u.uid, u.username, uh.hashtags{tag_group}
+        GROUP BY u.uid, u.username, uh.hashtags, uh.last_active_at{tag_group}
         ORDER BY map_changes DESC, u.uid ASC
         LIMIT {limit_param} OFFSET {offset_param}
     """
